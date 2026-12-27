@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jboxberger/codeportable/releases/latest/download/CodePortable.exe"><img src="https://img.shields.io/badge/download-CodePortable.exe-2ea44f?logo=windows" alt="Download CodePortable.exe"></a>
-  <a href="https://github.com/jboxberger/codeportable/releases/latest"><img src="https://img.shields.io/github/v/release/jboxberger/codeportable?label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/jboxberger/codeportable" alt="License: MIT"></a>
+  <a href="https://github.com/jboxberger/code-portable/releases/latest/download/CodePortable.exe"><img src="https://img.shields.io/badge/download-CodePortable.exe-2ea44f?logo=windows" alt="Download CodePortable.exe"></a>
+  <a href="https://github.com/jboxberger/code-portable/releases/latest"><img src="https://img.shields.io/github/v/release/jboxberger/code-portable?label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jboxberger/code-portable" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-blue" alt="Platform: Windows x64">
 </p>
 
@@ -26,7 +26,7 @@
 
 ## Get started
 
-1. **Download** [CodePortable.exe](https://github.com/jboxberger/codeportable/releases/latest/download/CodePortable.exe).
+1. **Download** [CodePortable.exe](https://github.com/jboxberger/code-portable/releases/latest/download/CodePortable.exe).
 2. **Put it into an empty folder** of your choice — on your disk, a USB stick
    or a network share.
 3. **Start it.** The first start downloads the latest

@@ -4,6 +4,11 @@ What changed for users, newest version first. New entries go under
 `## Unreleased`; a release turns that block into the section of the version,
 and that section is the text of the release.
 
+## 0.9.7 - 2026-12-27
+
+- The first version that arrives by itself: a launcher of version 0.9.6 offers
+  it at its next start and installs it with one click.
+
 ## 0.9.6 - 2026-12-27
 
 - New: the launcher updates itself. At every start it looks for a new release
