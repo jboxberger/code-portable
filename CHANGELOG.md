@@ -4,6 +4,11 @@ What changed for users, newest version first. New entries go under
 `## Unreleased`; a release turns that block into the section of the version,
 and that section is the text of the release.
 
+## 1.0.0 - 2026-12-27
+
+- The properties of `CodePortable.exe` show its version, name and copyright.
+- After an update of the launcher, `CodePortable.exe.old` is removed at once.
+
 ## 0.9.7 - 2026-12-27
 
 - The first version that arrives by itself: a launcher of version 0.9.6 offers

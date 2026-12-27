@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // The launcher updates itself. At every start it asks GitHub, where its
@@ -290,8 +291,18 @@ func installSelfUpdate(rel *selfRelease, signer, exePath string) {
 }
 
 // cleanupSelfUpdate removes what an update of the launcher left behind: the
-// previous exe, which could not be deleted while it was still exiting.
+// previous exe. Right after an update the previous launcher is still on its
+// way out and Windows does not let go of its file yet, so the removal is
+// tried again for a moment instead of leaving the file until the next start.
 func cleanupSelfUpdate(exePath string) {
-	os.Remove(exePath + ".old")
 	os.Remove(exePath + ".new")
+	old := exePath + ".old"
+	for i := 0; i < 50; i++ { // 5 seconds at most, usually one or two rounds
+		err := os.Remove(old)
+		if err == nil || os.IsNotExist(err) {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	logWarn("self-update: the previous launcher %s could not be removed", old)
 }

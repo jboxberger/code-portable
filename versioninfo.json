@@ -1,0 +1,23 @@
+{
+	"FixedFileInfo": {
+		"FileFlagsMask": "3f",
+		"FileFlags ": "00",
+		"FileOS": "040004",
+		"FileType": "01",
+		"FileSubType": "00"
+	},
+	"StringFileInfo": {
+		"CompanyName": "boxberger it-consulting",
+		"FileDescription": "CodePortable for Visual Studio Code",
+		"InternalName": "CodePortable",
+		"LegalCopyright": "Copyright (c) 2026 Juri Boxberger",
+		"OriginalFilename": "CodePortable.exe",
+		"ProductName": "CodePortable"
+	},
+	"VarFileInfo": {
+		"Translation": {
+			"LangID": "0409",
+			"CharsetID": "04B0"
+		}
+	}
+}
