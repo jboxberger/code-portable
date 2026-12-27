@@ -80,6 +80,16 @@ cannot be replaced.
 Without an internet connection VS Code simply starts. The check gives up after
 5 seconds at most.
 
+### Updates of the launcher
+
+The launcher updates itself too. At every start it looks for a new release of
+CodePortable on GitHub and asks before it installs one. The new version
+replaces `CodePortable.exe` and goes on from there.
+
+The dialog has a checkbox, **Check for updates of CodePortable automatically**.
+Take the tick away to switch the check off; it is the setting `selfupdate` in
+`config.ini`, where it can be switched on again.
+
 ### Go back to an older version
 
 An update does not overwrite anything. The version you had is moved to
@@ -102,12 +112,13 @@ number can be changed, see [Settings](#settings).
 ## Settings
 
 The first start creates `config.ini` next to the EXE. It explains every
-setting; there are two:
+setting; there are three:
 
 | Setting        | What it does                                                    | Default |
 |----------------|-----------------------------------------------------------------|---------|
 | `keepversions` | How many previous versions `old\` keeps. `0` keeps none.        | `5`     |
 | `loglevel`     | What is written to the logfile: `error`, `warn` or `info`.      | `warn`  |
+| `selfupdate`   | Whether the launcher looks for a new version of itself: `yes` or `no`. | `yes` |
 
 The logfile is `CodePortable.log` next to the EXE. It only appears when there
 is something to report, so normally there is none. If an update or the start
@@ -121,7 +132,7 @@ stored in `current\data\`.
 
 ```
 CodePortable.exe      <- start this
-config.ini            <- the two settings above
+config.ini            <- the settings above
 current\              <- the VS Code you are using
 current\data\         <- your settings, extensions and history
 old\1.120.0\          <- an earlier version, with its settings
@@ -141,6 +152,9 @@ During a download there is also `install.tmp\`. It is removed afterwards.
   the one you use and swapped in at the end. If something goes wrong — a
   crash, a cancelled download, a power cut — the old version is still there,
   at worst in the newest folder of `old\`.
+- **An update of the launcher is checked twice.** It has to match the SHA-256
+  checksum of its release, and it has to carry the same signature as the
+  launcher that is running. Otherwise it is not installed.
 - **You can check the launcher itself.** Each release comes with
   `CodePortable.exe.sha256`; compare it with
   `(Get-FileHash .\CodePortable.exe).Hash`. Releases newer than 0.9.2 are also
@@ -168,8 +182,10 @@ before as described under
 Yes, once VS Code is there. Only the first start and updates need a connection.
 
 **Does it send data anywhere?**
-The launcher contacts Microsoft's update server to look for a new version and
-to download it, nothing else. What VS Code itself sends is set in VS Code.
+The launcher contacts Microsoft's update server to look for a new VS Code and
+to download it, and GitHub to look for a new version of itself; the second can
+be switched off with `selfupdate = no`. Nothing else. What VS Code itself sends
+is set in VS Code.
 
 **Is this a Microsoft product?**
 No. CodePortable is an independent open-source launcher. "Visual Studio Code"

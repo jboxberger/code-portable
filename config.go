@@ -44,16 +44,32 @@ const configTemplate = `; ======================================================
 ;
 ; Default: %s
 ;
+; selfupdate
+; ----------
+; Whether the launcher looks for a new version of itself at every start
+; and offers to install it. It asks GitHub, where its releases are
+; published, and only installs a file that carries the same signature
+; as this one. The dialog that offers an update has a checkbox that
+; sets this to "no".
+;
+;   yes   look for a new version of the launcher (default)
+;   no    never
+;
+; Default: yes
+;
 ; =====================================================================
 
 [update]
 keepversions = %d
 loglevel = %s
+selfupdate = yes
 `
 
 type config struct {
 	KeepVersions int
 	LogLevel     string
+	// SelfUpdate: look for a new version of the launcher at every start.
+	SelfUpdate bool
 	// IgnoredAPIURL is the value of a line "apiurl" in config.ini. Launchers
 	// up to 0.9.2 wrote one and used it; it has no effect any more and is
 	// only kept to say so in the logfile.
@@ -64,7 +80,7 @@ type config struct {
 // yet (first run), it is created with default values and an explanatory
 // comment.
 func loadConfig(path string) *config {
-	cfg := &config{KeepVersions: defaultKeepVersions, LogLevel: defaultLogLevel}
+	cfg := &config{KeepVersions: defaultKeepVersions, LogLevel: defaultLogLevel, SelfUpdate: true}
 
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -96,7 +112,55 @@ func loadConfig(path string) *config {
 			if value != "" {
 				cfg.LogLevel = value
 			}
+		case "selfupdate":
+			switch strings.ToLower(value) {
+			case "yes", "true", "on", "1":
+				cfg.SelfUpdate = true
+			case "no", "false", "off", "0":
+				cfg.SelfUpdate = false
+			}
 		}
 	}
 	return cfg
+}
+
+// setConfigValue writes one setting into the config.ini at path and leaves
+// everything else - comments, the other settings, the line endings - as it
+// is. A config.ini that does not have the setting yet (it was written by an
+// older launcher) gets it as a new line at the end.
+func setConfigValue(path, key, value string) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	eol := "\n"
+	if strings.Contains(string(raw), "\r\n") {
+		eol = "\r\n"
+	}
+	lines := strings.Split(string(raw), "\n")
+	found := false
+	for i, line := range lines {
+		t := strings.TrimSpace(line)
+		if t == "" || strings.HasPrefix(t, ";") || strings.HasPrefix(t, "#") || strings.HasPrefix(t, "[") {
+			continue
+		}
+		k, _, ok := strings.Cut(t, "=")
+		if !ok || !strings.EqualFold(strings.TrimSpace(k), key) {
+			continue
+		}
+		lines[i] = key + " = " + value
+		if strings.HasSuffix(line, "\r") {
+			lines[i] += "\r"
+		}
+		found = true
+		break
+	}
+	out := strings.Join(lines, "\n")
+	if !found {
+		if out != "" && !strings.HasSuffix(out, "\n") {
+			out += eol
+		}
+		out += key + " = " + value + eol
+	}
+	return os.WriteFile(path, []byte(out), 0o644)
 }

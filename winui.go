@@ -45,6 +45,17 @@ func askYesNo(title, text string) bool {
 		[]dialogButton{{"Yes", idYes}, {"No", idNo}}, idYes, idNo) == idYes
 }
 
+// askYesNoCheck is askYesNo with a checkbox below the text, see
+// showDialogCheck.
+func askYesNoCheck(title, text, checkLabel string, checked *bool) bool {
+	icon := appIcon()
+	if icon == 0 {
+		icon, _, _ = procLoadIcon.Call(0, idiInfo)
+	}
+	return showDialogCheck(title, text, icon,
+		[]dialogButton{{"Yes", idYes}, {"No", idNo}}, idYes, idNo, checkLabel, checked) == idYes
+}
+
 // askRetryContinueCancel shows a warning dialog with Try Again / Continue /
 // Cancel buttons and returns the clicked button id. Default is Continue;
 // Esc / the window's X map to Cancel.

@@ -68,20 +68,53 @@ func main() {
 	os.RemoveAll(stagingDir)
 
 	// Load config first, then apply the log level before anything is logged.
-	cfg := loadConfig(filepath.Join(baseDir, "config.ini"))
+	cfgPath := filepath.Join(baseDir, "config.ini")
+	cfg := loadConfig(cfgPath)
 	setLogLevel(cfg.LogLevel)
 	logInfo("---- CodePortable %s started (args: %v) ----", version, os.Args[1:])
-	logInfo("configuration: keepversions=%d loglevel=%s", cfg.KeepVersions, cfg.LogLevel)
+	logInfo("configuration: keepversions=%d loglevel=%s selfupdate=%v", cfg.KeepVersions, cfg.LogLevel, cfg.SelfUpdate)
+	cleanupSelfUpdate(exePath)
 	if cfg.IgnoredAPIURL != "" && cfg.IgnoredAPIURL != apiURL {
 		// Info only: every config.ini written up to 0.9.2 has such a line,
 		// and a warning would create a logfile for all of them.
 		logInfo("config.ini: the line \"apiurl\" has no effect any more, the update server is fixed (%s)", apiURL)
 	}
 
+	// Two questions go out at the same time, so that the start waits for the
+	// slower one and not for both: GitHub for a new launcher, Microsoft for a
+	// new Code.
+	type selfResult struct {
+		rel    *selfRelease
+		signer string
+	}
+	type codeResult struct {
+		info *updateInfo
+		err  error
+	}
+	selfCh := make(chan selfResult, 1)
+	codeCh := make(chan codeResult, 1)
+	go func() {
+		rel, signer := selfUpdateCandidate(cfg, exePath)
+		selfCh <- selfResult{rel, signer}
+	}()
+	go func() {
+		logInfo("update check against %s", apiURL)
+		info, err := fetchLatest()
+		codeCh <- codeResult{info, err}
+	}()
+
+	// The launcher first: a new one takes over and does the rest.
+	if self := <-selfCh; self.rel != nil {
+		if offerSelfUpdate(cfg, cfgPath, self.rel) {
+			installSelfUpdate(self.rel, self.signer, exePath) // returns only if it did not work
+		}
+	}
+	code := <-codeCh
+
 	if _, err := os.Stat(codeExe); err != nil {
 		// First start or incomplete installation: (re)download.
 		logInfo("no installation at %s - starting first-time install", codeExe)
-		info, err := fetchLatest()
+		info, err := code.info, code.err
 		if err != nil {
 			logError("version query failed: %v", err)
 			fatal("Version query failed (no internet connection?):\n\n" + err.Error())
@@ -91,7 +124,7 @@ func main() {
 			return // canceled by user - there is nothing to start
 		}
 	} else {
-		checkForUpdate(cfg, stagingDir, baseDir, currentDir, codeExe)
+		checkForUpdate(cfg, code.info, code.err, stagingDir, baseDir, currentDir, codeExe)
 	}
 
 	// Portable mode: the data folder next to Code.exe makes the installation portable.
@@ -140,12 +173,10 @@ func waitForOtherUpdater() {
 	}
 }
 
-// checkForUpdate checks on every start whether a newer version is
-// available and asks the user whether to update. The installed version is
-// read directly from Code.exe's version resource.
-func checkForUpdate(cfg *config, stagingDir, baseDir, currentDir, codeExe string) {
-	logInfo("update check against %s", apiURL)
-	info, err := fetchLatest()
+// checkForUpdate looks at the answer of the update server (info, err) and
+// asks the user whether to update if it names a newer version. The installed
+// version is read directly from Code.exe's version resource.
+func checkForUpdate(cfg *config, info *updateInfo, err error, stagingDir, baseDir, currentDir, codeExe string) {
 	if err != nil {
 		// Offline or server unreachable: just start normally.
 		// (err holds the specific reason: timeout, DNS error, HTTP status.)

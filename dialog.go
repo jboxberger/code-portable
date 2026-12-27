@@ -22,6 +22,13 @@ const (
 
 	bsPushButton    = 0x00000000
 	bsDefPushButton = 0x00000001
+	bsAutoCheckBox  = 0x00000003
+
+	bmGetCheck = 0x00F0
+	bmSetCheck = 0x00F1
+	bstChecked = 1
+
+	idCheckBox = 900 // the optional checkbox; no button has this id
 
 	ssLeft     = 0x00000000
 	ssIcon     = 0x00000003
@@ -67,6 +74,8 @@ type dlgState struct {
 	buttons  []dialogButton
 	cancelID int // returned when closed via Esc or the window's X
 	result   int
+	checkCtl uintptr // the optional checkbox, 0 if the dialog has none
+	checked  bool    // its state when a button was clicked
 }
 
 func dialogProc(hwnd, msg, wParam, lParam uintptr) uintptr {
@@ -80,6 +89,10 @@ func dialogProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 			for _, b := range d.buttons {
 				if b.id == id {
 					d.result = id
+					if d.checkCtl != 0 {
+						st, _, _ := procSendMessage.Call(d.checkCtl, bmGetCheck, 0, 0)
+						d.checked = st == bstChecked
+					}
 					procDestroyWindow.Call(hwnd)
 					return 0
 				}
@@ -160,6 +173,14 @@ func measureTextWidth(text string, font uintptr) int32 {
 // buttons (laid out left-to-right, right-aligned). It blocks until a button
 // is clicked and returns its id; Esc or the window's X return cancelID.
 func showDialog(title, message string, hIcon uintptr, buttons []dialogButton, defaultID, cancelID int) int {
+	return showDialogCheck(title, message, hIcon, buttons, defaultID, cancelID, "", nil)
+}
+
+// showDialogCheck is showDialog with a checkbox at the bottom left, next to
+// the buttons. *checked is its state at the start and, after a button was
+// clicked, the state the user left it in. Esc or the window's X leave
+// *checked as it was. Without a label there is no checkbox.
+func showDialogCheck(title, message string, hIcon uintptr, buttons []dialogButton, defaultID, cancelID int, checkLabel string, checked *bool) int {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	registerDialogClass()
@@ -220,11 +241,21 @@ func showDialog(title, message string, hIcon uintptr, buttons []dialogButton, de
 		textW = lo
 	}
 
+	// The checkbox shares the row of the buttons, at its left.
+	var checkW int32
+	if checkLabel != "" && checked != nil {
+		checkW = measureTextWidth(checkLabel, font) + scale(26) // the box and its gap
+	}
+
 	// Client width = the wider of text-based and button-row; then let the
 	// text fill whatever width won.
 	clientWD := textX + textW + padD
-	if bw := padD + btnTotalW + padD; bw > clientWD {
-		clientWD = bw
+	rowW := padD + btnTotalW + padD
+	if checkW > 0 {
+		rowW += checkW + scale(gap)
+	}
+	if rowW > clientWD {
+		clientWD = rowW
 	}
 	textW = clientWD - textX - padD
 
@@ -297,12 +328,30 @@ func showDialog(title, message string, hIcon uintptr, buttons []dialogButton, de
 		bx += widths[i] + scale(btnGap)
 	}
 
+	// The checkbox, after the buttons in the tab order.
+	var checkCtl uintptr
+	if checkW > 0 {
+		clPtr, _ := syscall.UTF16PtrFromString(checkLabel)
+		checkCtl, _, _ = procCreateWindowEx.Call(0,
+			uintptr(unsafe.Pointer(btnClassPtr)), uintptr(unsafe.Pointer(clPtr)),
+			wsChild|wsVisible|wsTabstop|wsGroup|bsAutoCheckBox,
+			uintptr(padD), uintptr(btnRowY), uintptr(checkW), uintptr(scale(btnH)),
+			hwnd, idCheckBox, hInst, 0)
+		procSendMessage.Call(checkCtl, wmSetFont, font, 1)
+		if *checked {
+			procSendMessage.Call(checkCtl, bmSetCheck, bstChecked, 0)
+		}
+	}
+
 	if hIcon != 0 {
 		procSendMessage.Call(hwnd, wmSetIcon, 0, hIcon)
 		procSendMessage.Call(hwnd, wmSetIcon, 1, hIcon)
 	}
 
-	d := &dlgState{buttons: buttons, cancelID: cancelID, result: cancelID}
+	d := &dlgState{buttons: buttons, cancelID: cancelID, result: cancelID, checkCtl: checkCtl}
+	if checked != nil {
+		d.checked = *checked
+	}
 	curDlg = d
 
 	procShowWindow.Call(hwnd, swShow)
@@ -326,5 +375,8 @@ func showDialog(title, message string, hIcon uintptr, buttons []dialogButton, de
 	}
 
 	curDlg = nil
+	if checkCtl != 0 {
+		*checked = d.checked
+	}
 	return d.result
 }

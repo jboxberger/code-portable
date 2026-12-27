@@ -4,6 +4,15 @@ What changed for users, newest version first. New entries go under
 `## Unreleased`; a release turns that block into the section of the version,
 and that section is the text of the release.
 
+## 0.9.6 - 2026-12-27
+
+- New: the launcher updates itself. At every start it looks for a new release
+  and asks before it installs one.
+- The update dialog has a checkbox to switch the check off; it is the new
+  setting `selfupdate` in `config.ini`.
+- An update of the launcher is only installed if its SHA-256 checksum matches
+  and it carries the same signature as the running launcher.
+
 ## 0.9.5 - 2026-12-27
 
 - No changes to the launcher.
