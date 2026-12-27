@@ -1,0 +1,20 @@
+# Read by the pipeline's Linux job and by Git's Bash: never with Windows line
+# endings, whatever core.autocrlf says.
+*.sh text eol=lf
+/Makefile text eol=lf
+# Written by "make publish", in Bash: the same, so that git does not warn.
+/VERSION text eol=lf
+/CHANGELOG.md text eol=lf
+
+# Not part of what is published on GitHub: the website, the settings of Claude
+# Code, and everything of the pipeline on the private GitLab server, which
+# builds, signs and publishes the releases (to build, build.bat is enough).
+# "git archive", which a release for GitHub is made from, leaves these out.
+# (A plain "git push" to GitHub does not look at this.)
+/website export-ignore
+/.claude export-ignore
+/.gitlab-ci.yml export-ignore
+/.config export-ignore
+/build export-ignore
+/Makefile export-ignore
+/RELEASING.md export-ignore

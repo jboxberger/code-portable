@@ -1,0 +1,19 @@
+# Alles Gebaute: build.ps1 und build/ci-build.sh schreiben nach out\
+# (EXE, kompilierte Tests, .syso)
+/out/
+# Build-Artefakte, falls doch einmal eines ausserhalb von out\ entsteht
+# (die .syso liegt waehrend des Builds kurz neben den Quellen)
+*.exe
+*.syso
+# Dateien eines Release, wenn moeglich signiert: build\package.ps1
+/release/
+
+# Laufzeit-Log neben der EXE
+*.log
+*.log.old
+
+# Zur Laufzeit erzeugte Dateien
+/current/
+/old/
+/config.ini
+/install.tmp/
